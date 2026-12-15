@@ -1,0 +1,22 @@
+name: Yoxlama (dərc etmədən)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Token, hesab və növbəti post (dərc etmir)
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          TG: ${{ secrets.TG }}
+        run: |
+          python ig.py info
+          python ig.py queue
+          python post_queue.py --yoxla

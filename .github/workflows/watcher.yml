@@ -1,0 +1,39 @@
+name: Gözətçi (Manieró Instagram)
+
+on:
+  workflow_dispatch:
+    inputs:
+      saat:
+        description: "Neçə saat oyaq qalsın (sınaq üçün kiçik)"
+        default: "5.6"
+  schedule:
+    - cron: "41 */3 * * *"   # ehtiyat: gözətçi zənciri qırılsa yenidən başladır
+
+concurrency:
+  group: watcher
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # state/ qovluğunu push etmək
+  actions: write    # özünü yenidən işə salmaq
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: |
+          git config user.name "maniero-watcher"
+          git config user.email "maniero-watcher@users.noreply.github.com"
+      - name: Gözətçi
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          TG: ${{ secrets.TG }}
+          GH_TOKEN: ${{ github.token }}
+          WATCH_HOURS: ${{ inputs.saat || '5.6' }}
+        run: python -u watcher.py
