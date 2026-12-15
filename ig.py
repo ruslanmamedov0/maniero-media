@@ -91,8 +91,13 @@ def insights(days=7):
         try:
             d = api("GET", f"{IG_ID}/insights", metric=m, period="day", metric_type="total_value",
                     since=since, until=until).get("data", [])
-            out[m] = d[0]["total_value"].get("value") if d else None
-            if m == "follows_and_unfollows" and d:
+            if not d:
+                out[m] = None
+            elif "total_value" in d[0]:
+                out[m] = d[0]["total_value"].get("value")
+            else:  # bəzi metriklər gündəlik siyahı qaytarır: cəmləyirik
+                out[m] = sum(v.get("value", 0) for v in d[0].get("values", []) if isinstance(v.get("value"), (int, float)))
+            if m == "follows_and_unfollows" and d and "total_value" in d[0]:
                 out[m] = {b["dimension_values"][0]: b["value"] for b in
                           d[0]["total_value"].get("breakdowns", [{}])[0].get("results", [])} or out[m]
         except RuntimeError as e:
