@@ -32,6 +32,10 @@ V = "v21.0"
 G = f"https://graph.facebook.com/{V}"
 IG_ID = os.environ.get("IG_ID", "17841450623519772")  # @manierodesign
 VIDEO_EXT = (".mp4", ".mov")
+# Hər postda (Ruslan, 2026-12-28): Lumion və SketchUp birinci şəkildə tag olunur, məkan "Baku, Azerbaijan".
+# Elementdə "tags": [] və ya "location_id": "" yazılsa, həmin post üçün söndürülür.
+TAGS = ["lumionofficial", "sketchup_official"]
+LOCATION_ID = "107813172585534"
 
 
 def _token():
@@ -155,8 +159,22 @@ def _wait(cid, minutes=15):
     raise RuntimeError(f"emal {minutes} dəqiqədə bitmədi")
 
 
-def _child(name):
-    p = dict(is_carousel_item="true")
+def _tags(item, video=False):
+    """user_tags parametri: şəkildə aşağı sağda alt-alta, videoda koordinatsız."""
+    u = item.get("tags", TAGS)
+    if not u:
+        return {}
+    return {"user_tags": json.dumps([dict(username=n) if video else dict(username=n, x=0.75, y=round(0.93 - 0.07 * i, 2))
+                                     for i, n in enumerate(u)])}
+
+
+def _place(item):
+    loc = item.get("location_id", LOCATION_ID)
+    return {"location_id": loc} if loc else {}
+
+
+def _child(name, extra=None):
+    p = dict(is_carousel_item="true", **(extra or {}))
     if is_video(name):
         p.update(media_type="VIDEO", video_url=url_of(name))
     else:
@@ -170,14 +188,14 @@ def build(item):
     """Konteyner qurur, emalı gözləyir, konteyner id qaytarır (hələ dərc etmir)."""
     t, files, cap = item["type"], item["media"], item.get("caption", "")
     if t == "image":
-        c = api("POST", f"{IG_ID}/media", image_url=url_of(files[0]), caption=cap)["id"]
+        c = api("POST", f"{IG_ID}/media", image_url=url_of(files[0]), caption=cap, **_tags(item), **_place(item))["id"]
     elif t == "carousel":
         if not 2 <= len(files) <= 20:
             raise RuntimeError(f"karuseldə 2–20 element olmalıdır, burada {len(files)}")
-        kids = [_child(f) for f in files]
-        c = api("POST", f"{IG_ID}/media", media_type="CAROUSEL", children=",".join(kids), caption=cap)["id"]
+        kids = [_child(f, _tags(item, is_video(f)) if n == 0 else None) for n, f in enumerate(files)]
+        c = api("POST", f"{IG_ID}/media", media_type="CAROUSEL", children=",".join(kids), caption=cap, **_place(item))["id"]
     elif t == "reel":
-        p = dict(media_type="REELS", video_url=url_of(files[0]), caption=cap, share_to_feed="true")
+        p = dict(media_type="REELS", video_url=url_of(files[0]), caption=cap, share_to_feed="true", **_tags(item, True), **_place(item))
         if item.get("cover"):
             p["cover_url"] = url_of(item["cover"])
         elif item.get("thumb_offset") is not None:
