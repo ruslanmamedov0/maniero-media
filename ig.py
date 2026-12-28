@@ -15,7 +15,7 @@ Token: mühit dəyişəni IG_TOKEN və ya ../.secrets/ig_token.txt (heç vaxt ç
   python ig.py post <növbə_id> [--yoxla]     növbədəki elementi İNDİ dərc et (--yoxla: konteyner qur, dərc etmə)
   python ig.py queue                         növbənin vəziyyəti
 
-Dərc növləri: image, carousel (2–10 şəkil/video), reel, story (şəkil və ya video).
+Dərc növləri: image, carousel (2–20 şəkil/video), reel, story (şəkil və ya video).
 API-də olmayanlar: arxivləşdirmə, bio/profil şəkli, mətnin sonradan dəyişdirilməsi, planlaşdırma (ona görə növbə var).
 """
 import json, os, subprocess, sys, time
@@ -172,8 +172,8 @@ def build(item):
     if t == "image":
         c = api("POST", f"{IG_ID}/media", image_url=url_of(files[0]), caption=cap)["id"]
     elif t == "carousel":
-        if not 2 <= len(files) <= 10:
-            raise RuntimeError(f"karuseldə 2–10 element olmalıdır, burada {len(files)}")
+        if not 2 <= len(files) <= 20:
+            raise RuntimeError(f"karuseldə 2–20 element olmalıdır, burada {len(files)}")
         kids = [_child(f) for f in files]
         c = api("POST", f"{IG_ID}/media", media_type="CAROUSEL", children=",".join(kids), caption=cap)["id"]
     elif t == "reel":
