@@ -217,6 +217,8 @@ def already_posted(item):
         return None
     first = item["caption"].split("\n")[0].strip()
     for m in media(10):
+        if item.get("repost_of") and m.get("permalink") == item["repost_of"]:
+            continue  # arxivlənib qəsdən təkrar paylaşılan postun köhnə nüsxəsi
         if (m.get("caption") or "").split("\n")[0].strip() == first:
             return m.get("permalink") or "?"
     return None
